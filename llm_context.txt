@@ -1,0 +1,73 @@
+# User asks a question
+user_question = "What's our total revenue from UK orders last quarter?"
+
+# Generate context
+context = semantic_layer.get_context_for_query(user_question)
+```
+```
+# Database Schema Context
+
+## Relevant Tables:
+
+### Table: orders
+Description: Customer orders and purchases
+Business Context: Orders represent customer purchases in our e-commerce system.
+Only orders with status = 'completed' count toward revenue. Canceled and
+refunded orders are kept for audit purposes but excluded from financial reporting.
+
+Synonyms: sales, transactions, purchases
+
+Columns:
+  - order_id (INTEGER): Unique identifier for each order
+    Sample values: [auto-generated integers]
+
+  - customer_id (INTEGER): Reference to the customer who placed this order
+    Synonyms: client id, user id, buyer id
+
+  - total_amount (DECIMAL): Total order value in USD including tax
+    Synonyms: revenue, sales, order total, order value, amount, price
+    Sample values: 29.99, 149.50, 5.99, 1250.00
+    Rules:
+      - Only count toward revenue when status = 'completed'
+      - Includes product costs and sales tax
+      - Does NOT include shipping fees (stored separately)
+      - Currency is always USD
+
+  - status (VARCHAR): Current state of the order in our fulfillment pipeline
+    Synonyms: order status, state, order state
+    Sample values: pending, completed, cancelled, refunded
+    Rules:
+      - pending: Order placed, awaiting payment or processing
+      - completed: Order fulfilled and payment received
+      - cancelled: Customer cancelled before fulfillment
+      - refunded: Completed order that was later refunded
+
+  - order_date (TIMESTAMP): Timestamp when the order was placed
+    Synonyms: purchase date, transaction date, created date
+    Rules:
+      - All timestamps stored in UTC
+      - Use this field for time-based analysis and reporting
+
+  - shipping_country (VARCHAR): Destination country code
+    Synonyms: country, destination country
+    Sample values: US, UK, CA, DE, FR, AU
+    Rules: ISO 3166-1 alpha-2 country codes
+
+Common Filters:
+  - WHERE status = 'completed'
+  - WHERE order_date >= CURRENT_DATE - INTERVAL '30 days'
+
+## Business Glossary:
+  - revenue: Total order amount from completed orders only
+
+## Example Queries:
+
+Question: What is our total revenue?
+SQL: SELECT SUM(total_amount) FROM orders WHERE status = 'completed'
+
+Question: What was our revenue last month?
+SQL: SELECT SUM(total_amount) as monthly_revenue
+     FROM orders
+     WHERE status = 'completed'
+       AND order_date >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')
+       AND order_date < DATE_TRUNC('month', CURRENT_DATE)
